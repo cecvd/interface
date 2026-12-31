@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -20,12 +21,20 @@ func testLogger() *slog.Logger {
 	return slog.New(slog.NewJSONHandler(io.Discard, nil))
 }
 
-func TestIndexServesEmbeddedHTML(t *testing.T) {
-	h := newHandler("http://localhost:8100", http.DefaultClient, testLogger())
+func testStaticFS(t *testing.T) fs.FS {
+	t.Helper()
+	staticFS, err := fs.Sub(distFS, "dist")
+	if err != nil {
+		t.Fatalf("fs.Sub(dist) failed: %v", err)
+	}
+	return staticFS
+}
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+func TestIndexServesEmbeddedReactApp(t *testing.T) {
+	h := newHandler(testStaticFS(t), "http://localhost:8100", http.DefaultClient, testLogger())
+
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -33,8 +42,8 @@ func TestIndexServesEmbeddedHTML(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
 		t.Fatalf("Content-Type = %q, want text/html", ct)
 	}
-	if !strings.Contains(rec.Body.String(), "Edge Controller Dashboard") {
-		t.Fatalf("expected embedded dashboard HTML in response")
+	if !strings.Contains(rec.Body.String(), "Edge node status") {
+		t.Fatalf("expected embedded React index.html in response")
 	}
 
 	missing := httptest.NewRecorder()
@@ -45,7 +54,7 @@ func TestIndexServesEmbeddedHTML(t *testing.T) {
 }
 
 func TestHealth(t *testing.T) {
-	h := newHandler("http://localhost:8100", http.DefaultClient, testLogger())
+	h := newHandler(testStaticFS(t), "http://localhost:8100", http.DefaultClient, testLogger())
 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
@@ -71,7 +80,7 @@ func TestStateProxyAndError(t *testing.T) {
 		}, nil
 	})}
 
-	h := newHandler("http://controller:8100", okClient, testLogger())
+	h := newHandler(testStaticFS(t), "http://controller:8100", okClient, testLogger())
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/state", nil))
 
@@ -85,7 +94,7 @@ func TestStateProxyAndError(t *testing.T) {
 	failClient := &http.Client{Transport: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
 		return nil, errors.New("connection refused")
 	})}
-	errHandler := newHandler("http://controller:8100", failClient, testLogger())
+	errHandler := newHandler(testStaticFS(t), "http://controller:8100", failClient, testLogger())
 	errRec := httptest.NewRecorder()
 	errHandler.ServeHTTP(errRec, httptest.NewRequest(http.MethodGet, "/state", nil))
 	if errRec.Code != http.StatusBadGateway {

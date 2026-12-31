@@ -2,24 +2,26 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
+	"path"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 )
 
-//go:embed index.html
-var indexHTML []byte
+//go:embed all:dist
+var distFS embed.FS
 
 const (
 	serviceName          = "interface"
@@ -45,7 +47,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	handler := newHandler(controllerURL, &http.Client{Timeout: proxyTimeout}, logger)
+	staticFS, err := fs.Sub(distFS, "dist")
+	if err != nil {
+		logger.Error("startup failed", "service", serviceName, "error", err.Error())
+		os.Exit(1)
+	}
+
+	handler := newHandler(staticFS, controllerURL, &http.Client{Timeout: proxyTimeout}, logger)
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
 		Handler:           handler,
@@ -87,19 +95,10 @@ func main() {
 	}
 }
 
-func newHandler(controllerURL string, client *http.Client, logger *slog.Logger) http.Handler {
+func newHandler(staticFS fs.FS, controllerURL string, client *http.Client, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	stateEndpoint := strings.TrimRight(controllerURL, "/") + "/state"
-
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(indexHTML)
-	})
+	fileServer := http.FileServer(http.FS(staticFS))
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{
@@ -126,6 +125,19 @@ func newHandler(controllerURL string, client *http.Client, logger *slog.Logger) 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(resp.StatusCode)
 		_, _ = io.Copy(w, resp.Body)
+	})
+
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		clean := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if clean == "" {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		if info, err := fs.Stat(staticFS, clean); err == nil && !info.IsDir() {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		http.NotFound(w, r)
 	})
 
 	return mux
