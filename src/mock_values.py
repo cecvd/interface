@@ -18,11 +18,24 @@ EDGES = [
     ("edge7", "http://edge7:8007", False, 34, 0.41),
 ]
 
+# Lifecycle cycle for edge2: overloaded -> crashed -> restarting -> healthy -> repeat.
+CYCLE_EDGE = "edge2"
+CYCLE_STEPS = [
+    ("overloaded", 10),
+    ("crashed", 7),
+    ("restarting", 6),
+    ("healthy", 10),
+]
+CYCLE_TOTAL = sum(duration for _, duration in CYCLE_STEPS)
+
 MAX_LOGS = 300
 _logs_lock = threading.Lock()
 _logs = deque(maxlen=MAX_LOGS)
 _next_log_id = 1
 _last_emit_ts = 0
+_last_cycle_phase = None
+_last_cycle_number = -1
+_cycle_last_report_ts = BOOT_TS
 
 
 def _append_log(edge_id, level, msg, ts=None, fields=None):
@@ -56,6 +69,10 @@ def seed_logs():
             ("edge3", "INFO", "edge status updated", BOOT_TS - 100, {"alive": True}),
             ("edge3", "WARN", "queue load above busy threshold", BOOT_TS - 25, {"queue_len": 68, "threshold": 60}),
             ("edge2", "INFO", "edge status updated", BOOT_TS - 95, {"alive": True}),
+            ("edge2", "WARN", "queue overloaded", BOOT_TS - 60, {"queue_len": 96, "threshold": 80}),
+            ("edge2", "ERROR", "node crashed after overload", BOOT_TS - 52, {"reason": "oom_kill", "queue_len": 98, "cpu_util": 0.99}),
+            ("edge2", "WARN", "node restarting", BOOT_TS - 46, {"attempt": 1}),
+            ("edge2", "INFO", "node back online after restart", BOOT_TS - 40, {"restarts": 1}),
             ("edge2", "WARN", "queue overloaded", BOOT_TS - 20, {"queue_len": 84, "threshold": 80}),
             ("edge1", "INFO", "edge status updated", BOOT_TS - 90, {"alive": True}),
             ("edge1", "WARN", "queue overloaded", BOOT_TS - 15, {"queue_len": 90, "threshold": 80}),
@@ -63,6 +80,121 @@ def seed_logs():
         ]
         for edge_id, level, msg, ts, fields in initial:
             _append_log(edge_id, level, msg, ts=ts, fields=fields)
+
+
+def _get_cycle_phase(now):
+    elapsed = max(0, now - BOOT_TS)
+    cycle_num = elapsed // CYCLE_TOTAL
+    offset = elapsed % CYCLE_TOTAL
+    acc = 0
+    for phase, duration in CYCLE_STEPS:
+        if offset < acc + duration:
+            return phase, cycle_num, offset - acc, duration
+        acc += duration
+    return "healthy", cycle_num, 0, 10
+
+
+def _apply_cycle_edge(edge_id, url, now):
+    global _last_cycle_phase, _last_cycle_number, _cycle_last_report_ts
+
+    phase, cycle_num, step_elapsed, step_dur = _get_cycle_phase(now)
+    restarts = 1 + cycle_num + (1 if phase == "healthy" else 0)
+
+    if phase != _last_cycle_phase or cycle_num != _last_cycle_number:
+        with _logs_lock:
+            if phase == "overloaded":
+                _append_log(
+                    edge_id,
+                    "WARN",
+                    "queue overloaded",
+                    ts=now,
+                    fields={"queue_len": 94, "cpu_util": 0.96, "threshold": 80},
+                )
+            elif phase == "crashed":
+                _append_log(
+                    edge_id,
+                    "ERROR",
+                    "node crashed after overload",
+                    ts=now,
+                    fields={"reason": "oom_kill", "queue_len": 98, "cpu_util": 0.99},
+                )
+            elif phase == "restarting":
+                _append_log(
+                    edge_id,
+                    "WARN",
+                    "node restarting",
+                    ts=now,
+                    fields={"attempt": restarts},
+                )
+            elif phase == "healthy":
+                _append_log(
+                    edge_id,
+                    "INFO",
+                    "node back online after restart",
+                    ts=now,
+                    fields={"restarts": restarts, "queue_len": 18},
+                )
+        _last_cycle_phase = phase
+        _last_cycle_number = cycle_num
+
+    if phase == "overloaded":
+        q = min(100, 86 + int((step_elapsed / max(1, step_dur)) * 13))
+        cpu = round(min(0.99, 0.87 + (step_elapsed / max(1, step_dur)) * 0.12), 2)
+        _cycle_last_report_ts = now
+        return {
+            "url": url,
+            "alive": True,
+            "phase": "overloaded",
+            "restarts": restarts,
+            "report": {
+                "edge_id": edge_id,
+                "queue_len": q,
+                "cpu_util": cpu,
+                "ts": now,
+            },
+        }
+    if phase == "crashed":
+        return {
+            "url": url,
+            "alive": False,
+            "phase": "crashed",
+            "restarts": restarts,
+            "report": {
+                "edge_id": edge_id,
+                "queue_len": 98,
+                "cpu_util": 0.99,
+                "ts": _cycle_last_report_ts,
+            },
+        }
+    if phase == "restarting":
+        return {
+            "url": url,
+            "alive": False,
+            "phase": "restarting",
+            "restarts": restarts,
+            "report": {
+                "edge_id": edge_id,
+                "queue_len": 0,
+                "cpu_util": round(0.10 + random.uniform(0.0, 0.15), 2),
+                "ts": now,
+            },
+        }
+    # healthy recovery ramp back toward load
+    q = max(8, min(55, 16 + step_elapsed * 3 + random.randint(-2, 2)))
+    cpu = round(max(0.10, min(0.62, 0.18 + step_elapsed * 0.03 + random.uniform(-0.02, 0.02))), 2)
+    _cycle_last_report_ts = now
+    return {
+        "url": url,
+        "alive": True,
+        "phase": "healthy",
+        "restarts": restarts,
+        "report": {
+            "edge_id": edge_id,
+            "queue_len": q,
+            "cpu_util": cpu,
+            "ts": now,
+        },
+    }
 
 
 def _maybe_emit_live_logs(state, now):
@@ -113,6 +245,10 @@ def build_state():
     now = int(time.time())
     state = {}
     for edge_id, url, alive, base_q, base_cpu in EDGES:
+        if edge_id == CYCLE_EDGE:
+            state[edge_id] = _apply_cycle_edge(edge_id, url, now)
+            continue
+
         if base_q is None:
             report = None
         elif not alive:
@@ -190,5 +326,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     seed_logs()
     server = ThreadingHTTPServer(("127.0.0.1", 8100), Handler)
-    print("Mock controller listening on http://127.0.0.1:8100 with 7 edges and /logs", flush=True)
+    print(
+        "Mock controller listening on http://127.0.0.1:8100 with 7 edges (edge2 cycles overload -> crashed -> restarting -> healthy)",
+        flush=True,
+    )
     server.serve_forever()

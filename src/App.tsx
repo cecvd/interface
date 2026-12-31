@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
+import { CrashReport } from "./components/CrashReport";
 import { EdgeTable, type LogPanelMode } from "./components/EdgeTable";
 import { LogsDrawer } from "./components/LogsDrawer";
 import { MinimizedLogChips } from "./components/MinimizedLogChips";
 import { SummaryStrip } from "./components/SummaryStrip";
 import { useEdgeLogs } from "./hooks/useEdgeLogs";
 import { useEdgeState } from "./hooks/useEdgeState";
+import { useRecentLogs } from "./hooks/useRecentLogs";
 
 export function App() {
   const [promptEdge, setPromptEdge] = useState<string | null>(null);
@@ -12,24 +14,36 @@ export function App() {
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [panelMode, setPanelMode] = useState<LogPanelMode>("closed");
   const [rowOffsets, setRowOffsets] = useState<Record<string, number>>({});
+  const [focusRequestId, setFocusRequestId] = useState(0);
 
-  const { state, error, lastSuccessTime, paused, togglePaused, refresh } =
-    useEdgeState();
+  const { state, error, lastSuccessTime, refresh } = useEdgeState();
   const {
     logs,
+    countsByEdge,
+    latestByEdge,
     loaded: logsLoaded,
     error: logsError,
     refreshLogs,
   } = useEdgeLogs({
-    enabled: openTabs.length > 0,
-    paused,
+    panelMode,
+    activeTab,
+    openTabs,
+    paused: false,
   });
+
+  const {
+    logs: recentLogs,
+    loaded: recentLogsLoaded,
+    error: recentLogsError,
+    refreshRecentLogs,
+  } = useRecentLogs();
 
   const handleOpenLogs = useCallback((edgeId: string) => {
     setOpenTabs((prev) => (prev.includes(edgeId) ? prev : [...prev, edgeId]));
     setActiveTab(edgeId);
     setPanelMode("open");
     setPromptEdge(null);
+    setFocusRequestId((n) => n + 1);
   }, []);
 
   const handleCloseTab = useCallback((edgeId: string) => {
@@ -59,34 +73,28 @@ export function App() {
   const handleMaximize = useCallback((edgeId: string) => {
     setActiveTab(edgeId);
     setPanelMode("open");
+    setFocusRequestId((n) => n + 1);
   }, []);
 
   const handleRefresh = () => {
     refresh();
+    refreshRecentLogs();
     if (openTabs.length > 0) {
       refreshLogs();
     }
   };
 
   const isExpanded = panelMode === "open" && activeTab !== null;
+  const hasMinimized = panelMode === "minimized" && openTabs.length > 0;
 
-  const connClass = error
-    ? "conn-pill error"
-    : paused
-      ? "conn-pill paused"
-      : state
-        ? "conn-pill live"
-        : "conn-pill";
-  const connLabel = error
-    ? "Unreachable"
-    : paused
-      ? "Paused"
-      : state
-        ? "Live"
-        : "Connecting";
+  const shellClass = isExpanded
+    ? "shell shell-wide"
+    : hasMinimized
+      ? "shell shell-with-chips"
+      : "shell";
 
   return (
-    <main className={isExpanded ? "shell shell-wide" : "shell"}>
+    <main className={shellClass}>
       <header className="masthead">
         <div>
           <h1>Edge node status</h1>
@@ -96,18 +104,6 @@ export function App() {
           </p>
         </div>
         <div className="controls">
-          <div className={connClass} role="status" aria-live="polite">
-            <span className="conn-dot" aria-hidden="true" />
-            <span>{connLabel}</span>
-          </div>
-          <button
-            className="btn"
-            type="button"
-            aria-pressed={paused}
-            onClick={togglePaused}
-          >
-            {paused ? "Resume" : "Pause"}
-          </button>
           <button className="btn" type="button" onClick={handleRefresh}>
             Refresh
           </button>
@@ -123,7 +119,15 @@ export function App() {
 
       <SummaryStrip state={state} />
 
-      <div className={isExpanded ? "workspace with-logs" : "workspace"}>
+      <div
+        className={
+          isExpanded
+            ? "workspace with-logs"
+            : hasMinimized
+              ? "workspace with-min-chips"
+              : "workspace"
+        }
+      >
         <div className="workspace-nodes">
           <EdgeTable
             state={state}
@@ -136,16 +140,18 @@ export function App() {
             onOpenLogs={handleOpenLogs}
             onRowOffsetsChange={setRowOffsets}
           />
-          {panelMode === "minimized" && (
-            <MinimizedLogChips
-              openTabs={openTabs}
-              rowOffsets={rowOffsets}
-              logs={logs}
-              onMaximize={handleMaximize}
-              onCloseTab={handleCloseTab}
-            />
-          )}
         </div>
+
+        {hasMinimized && (
+          <MinimizedLogChips
+            openTabs={openTabs}
+            rowOffsets={rowOffsets}
+            countsByEdge={countsByEdge}
+            latestByEdge={latestByEdge}
+            onMaximize={handleMaximize}
+            onCloseTab={handleCloseTab}
+          />
+        )}
 
         {isExpanded && activeTab && (
           <LogsDrawer
@@ -154,6 +160,7 @@ export function App() {
             logs={logs}
             loaded={logsLoaded}
             error={logsError}
+            focusRequestId={focusRequestId}
             onSelectTab={setActiveTab}
             onCloseTab={handleCloseTab}
             onMinimize={handleMinimize}
@@ -179,6 +186,14 @@ export function App() {
         </div>
         <span>Last poll: {lastSuccessTime || "none"}</span>
       </footer>
+
+      <CrashReport
+        logs={recentLogs}
+        state={state}
+        loaded={recentLogsLoaded}
+        error={recentLogsError}
+        onOpenNodeLogs={handleOpenLogs}
+      />
     </main>
   );
 }

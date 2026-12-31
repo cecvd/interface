@@ -39,23 +39,38 @@ export function SummaryStrip({ state }: SummaryStripProps) {
   let totalQueue = 0;
   let totalCpuPct = 0;
   let overloadedCount = 0;
+  let crashedCount = 0;
+  let restartingCount = 0;
 
   for (const id of ids) {
     const entry = state[id];
     if (entry.alive) aliveCount += 1;
+    if (entry.phase === "crashed") crashedCount += 1;
+    if (entry.phase === "restarting") restartingCount += 1;
     if (entry.report) {
       reportedCount += 1;
       const queue = Number(entry.report.queue_len) || 0;
       const cpuPct = normalizeCpuPct(Number(entry.report.cpu_util) || 0);
       totalQueue += queue;
       totalCpuPct += cpuPct;
-      if (queue > QUEUE_OVERLOAD) overloadedCount += 1;
+      if (
+        entry.phase !== "crashed" &&
+        entry.phase !== "restarting" &&
+        queue > QUEUE_OVERLOAD
+      ) {
+        overloadedCount += 1;
+      }
     }
   }
 
   const avgQueue = reportedCount > 0 ? (totalQueue / reportedCount).toFixed(1) : "--";
   const avgCpu = reportedCount > 0 ? `${(totalCpuPct / reportedCount).toFixed(1)}%` : "--";
   const aliveNote = ids.length === 0 ? "No edges configured" : `${reportedCount} reporting telemetry`;
+  const statusNotes: string[] = [];
+  if (crashedCount > 0) statusNotes.push(`${crashedCount} crashed`);
+  if (restartingCount > 0) statusNotes.push(`${restartingCount} restarting`);
+  const overloadNote =
+    statusNotes.length > 0 ? statusNotes.join(", ") : "Queue above 80 requests";
 
   return (
     <section className="metrics" aria-label="Edge summary">
@@ -78,10 +93,16 @@ export function SummaryStrip({ state }: SummaryStripProps) {
       </div>
       <div className="metric">
         <div className="metric-label">Overloaded</div>
-        <div className={overloadedCount > 0 ? "metric-value danger" : "metric-value"}>
+        <div
+          className={
+            overloadedCount > 0 || crashedCount > 0
+              ? "metric-value danger"
+              : "metric-value"
+          }
+        >
           {overloadedCount}
         </div>
-        <div className="metric-note">Queue above 80 requests</div>
+        <div className="metric-note">{overloadNote}</div>
       </div>
     </section>
   );

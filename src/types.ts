@@ -5,10 +5,14 @@ export interface EdgeReport {
   ts: number;
 }
 
+export type EdgePhase = "healthy" | "overloaded" | "crashed" | "restarting";
+
 export interface EdgeState {
   url: string;
   alive: boolean;
   report: EdgeReport | null;
+  phase?: EdgePhase;
+  restarts?: number;
 }
 
 export type ControllerState = Record<string, EdgeState>;
