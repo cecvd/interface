@@ -429,6 +429,203 @@ tbody tr.row-overloaded {
   background-color: var(--danger-bar);
 }
 
+tbody tr.row-selected {
+  background-color: #eef3f9;
+}
+
+.edge-select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.edge-select:hover .edge-name,
+.edge-select.active .edge-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.edge-select:focus-visible,
+.edge-link:focus-visible,
+.select:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.logs-section {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--border-strong);
+}
+
+.logs-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.logs-count {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.logs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filter-grow {
+  flex: 1 1 220px;
+}
+
+.filter-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.select,
+.input {
+  appearance: none;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  min-height: 32px;
+}
+
+.select {
+  min-width: 132px;
+  cursor: pointer;
+}
+
+.input {
+  width: 100%;
+}
+
+.alert-inline {
+  margin-bottom: 0.9rem;
+}
+
+.logs-table {
+  min-width: 680px;
+}
+
+.logs-table tbody td {
+  padding: 0.65rem 1rem;
+  vertical-align: top;
+}
+
+.log-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.edge-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.edge-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.log-level {
+  display: inline-block;
+  padding: 0.14rem 0.45rem;
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.log-level.info {
+  color: var(--text);
+  background-color: var(--surface-subtle);
+}
+
+.log-level.debug {
+  color: var(--off);
+  background-color: var(--off-bg);
+}
+
+.log-level.warn {
+  color: var(--warn);
+  background-color: var(--warn-bg);
+}
+
+.log-level.error {
+  color: var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.log-msg-cell {
+  width: 100%;
+}
+
+.log-msg {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+.log-fields {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
 @media (max-width: 680px) {
   body {
     padding: 1.25rem 0.9rem 2rem;

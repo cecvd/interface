@@ -12,9 +12,16 @@ import { Meter } from "./Meter";
 interface EdgeTableProps {
   state: ControllerState | null;
   stale: boolean;
+  selectedEdge: string;
+  onSelectEdge: (edgeId: string) => void;
 }
 
-export function EdgeTable({ state, stale }: EdgeTableProps) {
+export function EdgeTable({
+  state,
+  stale,
+  selectedEdge,
+  onSelectEdge,
+}: EdgeTableProps) {
   const ids = state ? Object.keys(state).sort() : [];
 
   return (
@@ -25,7 +32,7 @@ export function EdgeTable({ state, stale }: EdgeTableProps) {
       <table>
         <caption className="sr-only">
           Status, queue length, CPU utilization, load state, and last report time
-          for each configured edge node.
+          for each configured edge node. Select an edge ID to filter node logs.
         </caption>
         <thead>
           <tr>
@@ -61,6 +68,7 @@ export function EdgeTable({ state, stale }: EdgeTableProps) {
                 ? normalizeCpuPct(Number(report.cpu_util) || 0)
                 : 0;
               const isOverloaded = report !== null && queue > QUEUE_OVERLOAD;
+              const isSelected = selectedEdge === id;
               const qLevel =
                 queue > QUEUE_OVERLOAD
                   ? "danger"
@@ -78,11 +86,25 @@ export function EdgeTable({ state, stale }: EdgeTableProps) {
                 : { key: "empty" as const, label: "No report" };
               const ts = report ? formatReportTime(report.ts) : null;
 
+              const rowClasses = [
+                isOverloaded ? "row-overloaded" : "",
+                isSelected ? "row-selected" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
               return (
-                <tr key={id} className={isOverloaded ? "row-overloaded" : undefined}>
+                <tr key={id} className={rowClasses || undefined}>
                   <td>
-                    <span className="edge-name">{id}</span>
-                    {entry.url && <span className="edge-url">{entry.url}</span>}
+                    <button
+                      type="button"
+                      className={isSelected ? "edge-select active" : "edge-select"}
+                      aria-pressed={isSelected}
+                      onClick={() => onSelectEdge(isSelected ? "all" : id)}
+                    >
+                      <span className="edge-name">{id}</span>
+                      {entry.url && <span className="edge-url">{entry.url}</span>}
+                    </button>
                   </td>
                   <td>
                     <span className={entry.alive ? "badge online" : "badge offline"}>

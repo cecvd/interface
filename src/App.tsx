@@ -1,10 +1,49 @@
+import { useMemo, useState } from "react";
 import { EdgeTable } from "./components/EdgeTable";
+import { LogsPanel } from "./components/LogsPanel";
 import { SummaryStrip } from "./components/SummaryStrip";
+import { useEdgeLogs } from "./hooks/useEdgeLogs";
 import { useEdgeState } from "./hooks/useEdgeState";
 
 export function App() {
+  const [selectedEdge, setSelectedEdge] = useState("all");
+  const [selectedLevel, setSelectedLevel] = useState("all");
+  const [query, setQuery] = useState("");
+
   const { state, error, lastSuccessTime, paused, togglePaused, refresh } =
     useEdgeState();
+  const {
+    logs,
+    loaded: logsLoaded,
+    error: logsError,
+    refreshLogs,
+  } = useEdgeLogs({
+    selectedEdge,
+    selectedLevel,
+    paused,
+  });
+
+  const edgeIds = useMemo(() => {
+    const set = new Set<string>();
+    if (state) {
+      for (const id of Object.keys(state)) set.add(id);
+    }
+    for (const entry of logs) {
+      if (entry.edge_id) set.add(entry.edge_id);
+    }
+    return Array.from(set).sort();
+  }, [state, logs]);
+
+  const handleRefresh = () => {
+    refresh();
+    refreshLogs();
+  };
+
+  const handleClearFilters = () => {
+    setSelectedEdge("all");
+    setSelectedLevel("all");
+    setQuery("");
+  };
 
   const connClass = error
     ? "conn-pill error"
@@ -28,7 +67,7 @@ export function App() {
           <h1>Edge node status</h1>
           <p className="subtitle">
             Read-only view of the controller state. Polls <code>GET /state</code>{" "}
-            every 1 second.
+            and <code>GET /logs</code> every 1 second.
           </p>
         </div>
         <div className="controls">
@@ -44,7 +83,7 @@ export function App() {
           >
             {paused ? "Resume" : "Pause"}
           </button>
-          <button className="btn" type="button" onClick={refresh}>
+          <button className="btn" type="button" onClick={handleRefresh}>
             Refresh
           </button>
         </div>
@@ -58,7 +97,12 @@ export function App() {
       )}
 
       <SummaryStrip state={state} />
-      <EdgeTable state={state} stale={error !== null} />
+      <EdgeTable
+        state={state}
+        stale={error !== null}
+        selectedEdge={selectedEdge}
+        onSelectEdge={setSelectedEdge}
+      />
 
       <footer className="legend">
         <div className="legend-items">
@@ -77,6 +121,20 @@ export function App() {
         </div>
         <span>Last poll: {lastSuccessTime || "none"}</span>
       </footer>
+
+      <LogsPanel
+        logs={logs}
+        loaded={logsLoaded}
+        error={logsError}
+        edgeIds={edgeIds}
+        selectedEdge={selectedEdge}
+        selectedLevel={selectedLevel}
+        query={query}
+        onSelectEdge={setSelectedEdge}
+        onSelectLevel={setSelectedLevel}
+        onQueryChange={setQuery}
+        onClearFilters={handleClearFilters}
+      />
     </main>
   );
 }
