@@ -273,6 +273,22 @@ tbody tr.row-overloaded:hover {
   background-color: #faecee;
 }
 
+tbody tr.row-crashed {
+  background-color: #fbeff0;
+}
+
+tbody tr.row-crashed:hover {
+  background-color: #f7e3e5;
+}
+
+tbody tr.row-restarting {
+  background-color: #fffbf0;
+}
+
+tbody tr.row-restarting:hover {
+  background-color: #fcf3dc;
+}
+
 tbody tr.row-selected {
   background-color: #eef3f9;
 }
@@ -362,6 +378,15 @@ tbody tr.node-toolbar-row td {
   color: var(--text-muted);
 }
 
+.edge-meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -390,6 +415,16 @@ tbody tr.node-toolbar-row td {
 .badge.offline {
   color: var(--off);
   background-color: var(--off-bg);
+}
+
+.badge.crashed {
+  color: var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.badge.restarting {
+  color: var(--warn);
+  background-color: var(--warn-bg);
 }
 
 .state-tag {

@@ -136,7 +136,13 @@ export function EdgeTable({
               const cpuPct = report
                 ? normalizeCpuPct(Number(report.cpu_util) || 0)
                 : 0;
-              const isOverloaded = report !== null && queue > QUEUE_OVERLOAD;
+              const isCrashed = entry.phase === "crashed";
+              const isRestarting = entry.phase === "restarting";
+              const isOverloaded =
+                !isCrashed &&
+                !isRestarting &&
+                report !== null &&
+                queue > QUEUE_OVERLOAD;
               const isPrompted = promptEdge === id;
               const isLogged = openTabs.includes(id);
               const isActiveLog = panelMode === "open" && activeTab === id;
@@ -153,13 +159,34 @@ export function EdgeTable({
                   : cpuPct > CPU_BUSY
                     ? "warn"
                     : "";
-              const load = report
-                ? classifyLoad(queue, cpuPct)
-                : { key: "empty" as const, label: "No report" };
+              const load = isCrashed
+                ? { key: "overloaded" as const, label: "Down" }
+                : isRestarting
+                  ? { key: "busy" as const, label: "Recovering" }
+                  : report
+                    ? classifyLoad(queue, cpuPct)
+                    : { key: "empty" as const, label: "No report" };
               const ts = report ? formatReportTime(report.ts) : null;
+
+              const aliveBadgeClass = isCrashed
+                ? "badge crashed"
+                : isRestarting
+                  ? "badge restarting"
+                  : entry.alive
+                    ? "badge online"
+                    : "badge offline";
+              const aliveBadgeLabel = isCrashed
+                ? "Crashed"
+                : isRestarting
+                  ? "Restarting"
+                  : entry.alive
+                    ? "Online"
+                    : "Offline";
 
               const rowClasses = [
                 "edge-row",
+                isCrashed ? "row-crashed" : "",
+                isRestarting ? "row-restarting" : "",
                 isOverloaded ? "row-overloaded" : "",
                 isPrompted || isActiveLog ? "row-selected" : "",
               ]
@@ -201,6 +228,12 @@ export function EdgeTable({
                           {entry.url && (
                             <span className="edge-url">{entry.url}</span>
                           )}
+                          {typeof entry.restarts === "number" &&
+                            entry.restarts > 0 && (
+                              <span className="edge-meta">
+                                Restarts: {entry.restarts}
+                              </span>
+                            )}
                         </button>
                         <button
                           type="button"
@@ -217,11 +250,7 @@ export function EdgeTable({
                       </div>
                     </td>
                     <td>
-                      <span
-                        className={entry.alive ? "badge online" : "badge offline"}
-                      >
-                        {entry.alive ? "Online" : "Offline"}
-                      </span>
+                      <span className={aliveBadgeClass}>{aliveBadgeLabel}</span>
                     </td>
                     <td className={report ? undefined : "muted"}>
                       {report ? (

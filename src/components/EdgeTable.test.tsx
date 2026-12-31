@@ -117,4 +117,43 @@ describe("EdgeTable", () => {
 
     expect(screen.getByRole("button", { name: "Restore logs" })).toBeInTheDocument();
   });
+
+  it("renders crashed, restarting, and restart count states", () => {
+    const lifecycleState: ControllerState = {
+      edge1: {
+        url: "http://edge1:8001",
+        alive: false,
+        phase: "crashed",
+        restarts: 1,
+        report: { edge_id: "edge1", queue_len: 97, cpu_util: 0.98, ts: 1735634000 },
+      },
+      edge2: {
+        url: "http://edge2:8002",
+        alive: false,
+        phase: "restarting",
+        restarts: 2,
+        report: { edge_id: "edge2", queue_len: 0, cpu_util: 0.12, ts: 1735634005 },
+      },
+    };
+
+    render(
+      <EdgeTable
+        state={lifecycleState}
+        stale={false}
+        promptEdge={null}
+        openTabs={[]}
+        activeTab={null}
+        panelMode="closed"
+        onTogglePrompt={vi.fn()}
+        onOpenLogs={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Crashed")).toBeInTheDocument();
+    expect(screen.getByText("Down")).toBeInTheDocument();
+    expect(screen.getByText("Restarts: 1")).toBeInTheDocument();
+    expect(screen.getByText("Restarting")).toBeInTheDocument();
+    expect(screen.getByText("Recovering")).toBeInTheDocument();
+    expect(screen.getByText("Restarts: 2")).toBeInTheDocument();
+  });
 });
