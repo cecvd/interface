@@ -1041,7 +1041,8 @@ tbody tr.node-toolbar-row td {
 }
 
 .crash-section {
-  margin-top: 2.25rem;
+  max-width: 1040px;
+  margin: 2.25rem auto 0;
   padding-top: 1.5rem;
   border-top: 2px solid var(--border-strong);
 }
