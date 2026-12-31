@@ -1,9 +1,7 @@
-import type { LogEntry } from "../types";
-
 interface MinimizedLogChipsProps {
   openTabs: string[];
   rowOffsets: Record<string, number>;
-  logs: LogEntry[];
+  countsByEdge: Record<string, number>;
   onMaximize: (edgeId: string) => void;
   onCloseTab: (edgeId: string) => void;
 }
@@ -11,7 +9,7 @@ interface MinimizedLogChipsProps {
 export function MinimizedLogChips({
   openTabs,
   rowOffsets,
-  logs,
+  countsByEdge,
   onMaximize,
   onCloseTab,
 }: MinimizedLogChipsProps) {
@@ -20,7 +18,7 @@ export function MinimizedLogChips({
   return (
     <div className="min-chips" aria-label="Minimized node logs">
       {openTabs.map((edgeId) => {
-        const count = logs.filter((entry) => entry.edge_id === edgeId).length;
+        const count = countsByEdge[edgeId] ?? 0;
         const top = rowOffsets[edgeId];
         const hasPos = typeof top === "number";
 

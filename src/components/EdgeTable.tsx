@@ -79,6 +79,18 @@ export function EdgeTable({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [promptEdge, onTogglePrompt]);
 
+  const handleRowClick = (
+    event: React.MouseEvent<HTMLElement>,
+    id: string,
+    isPrompted: boolean
+  ) => {
+    if (event.shiftKey) {
+      onOpenLogs(id);
+      return;
+    }
+    onTogglePrompt(isPrompted ? null : id);
+  };
+
   return (
     <section
       ref={panelRef}
@@ -88,7 +100,8 @@ export function EdgeTable({
       <table className={panelMode === "open" ? "edge-table compact" : "edge-table"}>
         <caption className="sr-only">
           Status, queue length, CPU utilization, load state, and last report time
-          for each configured edge node. Click a node to open its log toolbar.
+          for each configured edge node. Click a node to open its log toolbar or
+          Shift+click to open logs directly.
         </caption>
         <thead>
           <tr>
@@ -167,24 +180,46 @@ export function EdgeTable({
                       rowRefs.current[id] = el;
                     }}
                     className={rowClasses}
-                    onClick={() => onTogglePrompt(isPrompted ? null : id)}
+                    onClick={(e) => handleRowClick(e, id, isPrompted)}
                   >
                     <td>
-                      <button
-                        type="button"
-                        className={isPrompted || isActiveLog ? "edge-select active" : "edge-select"}
-                        aria-expanded={isPrompted}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTogglePrompt(isPrompted ? null : id);
-                        }}
-                      >
-                        <span className="edge-name">{id}</span>
-                        {entry.url && <span className="edge-url">{entry.url}</span>}
-                      </button>
+                      <div className="edge-cell">
+                        <button
+                          type="button"
+                          className={
+                            isPrompted || isActiveLog
+                              ? "edge-select active"
+                              : "edge-select"
+                          }
+                          aria-expanded={isPrompted}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowClick(e, id, isPrompted);
+                          }}
+                        >
+                          <span className="edge-name">{id}</span>
+                          {entry.url && (
+                            <span className="edge-url">{entry.url}</span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="row-log-btn"
+                          aria-label={`Open logs for ${id}`}
+                          title={`Open logs for ${id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenLogs(id);
+                          }}
+                        >
+                          Logs
+                        </button>
+                      </div>
                     </td>
                     <td>
-                      <span className={entry.alive ? "badge online" : "badge offline"}>
+                      <span
+                        className={entry.alive ? "badge online" : "badge offline"}
+                      >
                         {entry.alive ? "Online" : "Offline"}
                       </span>
                     </td>

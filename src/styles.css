@@ -161,11 +161,14 @@ h1 {
 
 .btn:focus-visible,
 .edge-select:focus-visible,
+.row-log-btn:focus-visible,
 .log-tab-label:focus-visible,
 .log-tab-close:focus-visible,
 .icon-btn:focus-visible,
 .term-select:focus-visible,
 .term-input:focus-visible,
+.term-btn:focus-visible,
+.term-new-btn:focus-visible,
 .min-chip-open:focus-visible,
 .min-chip-btn:focus-visible {
   outline: 2px solid var(--focus);
@@ -336,6 +339,33 @@ tbody tr.node-toolbar-row td {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.edge-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.row-log-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-muted);
+  border-radius: var(--radius);
+  padding: 0.16rem 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.row-log-btn:hover {
+  border-color: var(--border-strong);
+  background-color: var(--surface-subtle);
+  color: var(--text);
 }
 
 .edge-select {
@@ -638,6 +668,58 @@ tbody tr.node-toolbar-row td {
   min-width: 0;
 }
 
+.term-btn {
+  appearance: none;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.22rem 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 28px;
+  flex-shrink: 0;
+}
+
+.term-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--surface-subtle);
+}
+
+.term-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.term-new-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem 0 0.5rem;
+  background-color: var(--surface);
+}
+
+.term-new-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-subtle);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 0.24rem 0.75rem;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.term-new-btn:hover {
+  background-color: var(--bar-track);
+}
+
 .term-count {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
@@ -731,12 +813,17 @@ tbody tr.node-toolbar-row td {
   padding: 0.5rem 0;
 }
 
-/* Minimized chat-like chips aligned beside each logged node on wide screens */
+/* Minimized chat-like chips: row-aligned beside nodes on wide screens, pinned bottom-right below 1320px */
 .min-chips {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  max-width: calc(100vw - 32px);
 }
 
 .min-chip {
@@ -808,12 +895,20 @@ tbody tr.node-toolbar-row td {
 }
 
 @media (min-width: 1320px) {
+  .shell.shell-with-chips {
+    max-width: 1220px;
+    padding-right: 180px;
+  }
+
   .min-chips {
     position: absolute;
     inset: 0;
-    margin-top: 0;
+    right: auto;
+    bottom: auto;
+    max-width: none;
     pointer-events: none;
     display: block;
+    z-index: 5;
   }
 
   .min-chip.aligned {

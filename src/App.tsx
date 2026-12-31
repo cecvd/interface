@@ -12,16 +12,20 @@ export function App() {
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [panelMode, setPanelMode] = useState<LogPanelMode>("closed");
   const [rowOffsets, setRowOffsets] = useState<Record<string, number>>({});
+  const [focusRequestId, setFocusRequestId] = useState(0);
 
   const { state, error, lastSuccessTime, paused, togglePaused, refresh } =
     useEdgeState();
   const {
     logs,
+    countsByEdge,
     loaded: logsLoaded,
     error: logsError,
     refreshLogs,
   } = useEdgeLogs({
-    enabled: openTabs.length > 0,
+    panelMode,
+    activeTab,
+    openTabs,
     paused,
   });
 
@@ -30,6 +34,7 @@ export function App() {
     setActiveTab(edgeId);
     setPanelMode("open");
     setPromptEdge(null);
+    setFocusRequestId((n) => n + 1);
   }, []);
 
   const handleCloseTab = useCallback((edgeId: string) => {
@@ -59,6 +64,7 @@ export function App() {
   const handleMaximize = useCallback((edgeId: string) => {
     setActiveTab(edgeId);
     setPanelMode("open");
+    setFocusRequestId((n) => n + 1);
   }, []);
 
   const handleRefresh = () => {
@@ -69,6 +75,13 @@ export function App() {
   };
 
   const isExpanded = panelMode === "open" && activeTab !== null;
+  const hasMinimized = panelMode === "minimized" && openTabs.length > 0;
+
+  const shellClass = isExpanded
+    ? "shell shell-wide"
+    : hasMinimized
+      ? "shell shell-with-chips"
+      : "shell";
 
   const connClass = error
     ? "conn-pill error"
@@ -86,7 +99,7 @@ export function App() {
         : "Connecting";
 
   return (
-    <main className={isExpanded ? "shell shell-wide" : "shell"}>
+    <main className={shellClass}>
       <header className="masthead">
         <div>
           <h1>Edge node status</h1>
@@ -136,11 +149,11 @@ export function App() {
             onOpenLogs={handleOpenLogs}
             onRowOffsetsChange={setRowOffsets}
           />
-          {panelMode === "minimized" && (
+          {hasMinimized && (
             <MinimizedLogChips
               openTabs={openTabs}
               rowOffsets={rowOffsets}
-              logs={logs}
+              countsByEdge={countsByEdge}
               onMaximize={handleMaximize}
               onCloseTab={handleCloseTab}
             />
@@ -154,6 +167,7 @@ export function App() {
             logs={logs}
             loaded={logsLoaded}
             error={logsError}
+            focusRequestId={focusRequestId}
             onSelectTab={setActiveTab}
             onCloseTab={handleCloseTab}
             onMinimize={handleMinimize}
