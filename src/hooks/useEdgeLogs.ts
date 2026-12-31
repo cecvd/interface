@@ -9,8 +9,7 @@ export interface EdgeLogsResult {
 }
 
 interface UseEdgeLogsOptions {
-  selectedEdge: string;
-  selectedLevel: string;
+  enabled: boolean;
   paused: boolean;
 }
 
@@ -30,8 +29,7 @@ function normalizeLogs(payload: unknown): LogEntry[] {
 }
 
 export function useEdgeLogs({
-  selectedEdge,
-  selectedLevel,
+  enabled,
   paused,
 }: UseEdgeLogsOptions): EdgeLogsResult {
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -40,21 +38,14 @@ export function useEdgeLogs({
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchLogs = useCallback(async () => {
+    if (!enabled) return;
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const params = new URLSearchParams();
-    params.set("limit", String(LOG_LIMIT));
-    if (selectedEdge !== "all") {
-      params.set("edge_id", selectedEdge);
-    }
-    if (selectedLevel !== "all") {
-      params.set("level", selectedLevel.toLowerCase());
-    }
-
     try {
-      const res = await fetch(`/logs?${params.toString()}`, {
+      const res = await fetch(`/logs?limit=${LOG_LIMIT}`, {
         cache: "no-store",
         signal: controller.signal,
       });
@@ -72,9 +63,13 @@ export function useEdgeLogs({
       setLoaded(true);
       setError(err instanceof Error ? err.message : "Request failed");
     }
-  }, [selectedEdge, selectedLevel]);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) {
+      abortRef.current?.abort();
+      return;
+    }
     void fetchLogs();
     if (paused) {
       return () => abortRef.current?.abort();
@@ -86,7 +81,7 @@ export function useEdgeLogs({
       window.clearInterval(id);
       abortRef.current?.abort();
     };
-  }, [paused, fetchLogs]);
+  }, [enabled, paused, fetchLogs]);
 
   const refreshLogs = useCallback(() => {
     void fetchLogs();

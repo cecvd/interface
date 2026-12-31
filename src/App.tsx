@@ -1,14 +1,17 @@
-import { useMemo, useState } from "react";
-import { EdgeTable } from "./components/EdgeTable";
-import { LogsPanel } from "./components/LogsPanel";
+import { useCallback, useState } from "react";
+import { EdgeTable, type LogPanelMode } from "./components/EdgeTable";
+import { LogsDrawer } from "./components/LogsDrawer";
+import { MinimizedLogChips } from "./components/MinimizedLogChips";
 import { SummaryStrip } from "./components/SummaryStrip";
 import { useEdgeLogs } from "./hooks/useEdgeLogs";
 import { useEdgeState } from "./hooks/useEdgeState";
 
 export function App() {
-  const [selectedEdge, setSelectedEdge] = useState("all");
-  const [selectedLevel, setSelectedLevel] = useState("all");
-  const [query, setQuery] = useState("");
+  const [promptEdge, setPromptEdge] = useState<string | null>(null);
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [panelMode, setPanelMode] = useState<LogPanelMode>("closed");
+  const [rowOffsets, setRowOffsets] = useState<Record<string, number>>({});
 
   const { state, error, lastSuccessTime, paused, togglePaused, refresh } =
     useEdgeState();
@@ -18,32 +21,54 @@ export function App() {
     error: logsError,
     refreshLogs,
   } = useEdgeLogs({
-    selectedEdge,
-    selectedLevel,
+    enabled: openTabs.length > 0,
     paused,
   });
 
-  const edgeIds = useMemo(() => {
-    const set = new Set<string>();
-    if (state) {
-      for (const id of Object.keys(state)) set.add(id);
-    }
-    for (const entry of logs) {
-      if (entry.edge_id) set.add(entry.edge_id);
-    }
-    return Array.from(set).sort();
-  }, [state, logs]);
+  const handleOpenLogs = useCallback((edgeId: string) => {
+    setOpenTabs((prev) => (prev.includes(edgeId) ? prev : [...prev, edgeId]));
+    setActiveTab(edgeId);
+    setPanelMode("open");
+    setPromptEdge(null);
+  }, []);
+
+  const handleCloseTab = useCallback((edgeId: string) => {
+    setOpenTabs((prev) => {
+      const next = prev.filter((id) => id !== edgeId);
+      setActiveTab((current) => {
+        if (current !== edgeId) return current;
+        return next.length > 0 ? next[next.length - 1] : null;
+      });
+      if (next.length === 0) {
+        setPanelMode("closed");
+      }
+      return next;
+    });
+  }, []);
+
+  const handleMinimize = useCallback(() => {
+    setPanelMode("minimized");
+  }, []);
+
+  const handleCloseAll = useCallback(() => {
+    setOpenTabs([]);
+    setActiveTab(null);
+    setPanelMode("closed");
+  }, []);
+
+  const handleMaximize = useCallback((edgeId: string) => {
+    setActiveTab(edgeId);
+    setPanelMode("open");
+  }, []);
 
   const handleRefresh = () => {
     refresh();
-    refreshLogs();
+    if (openTabs.length > 0) {
+      refreshLogs();
+    }
   };
 
-  const handleClearFilters = () => {
-    setSelectedEdge("all");
-    setSelectedLevel("all");
-    setQuery("");
-  };
+  const isExpanded = panelMode === "open" && activeTab !== null;
 
   const connClass = error
     ? "conn-pill error"
@@ -61,13 +86,13 @@ export function App() {
         : "Connecting";
 
   return (
-    <main className="shell">
+    <main className={isExpanded ? "shell shell-wide" : "shell"}>
       <header className="masthead">
         <div>
           <h1>Edge node status</h1>
           <p className="subtitle">
             Read-only view of the controller state. Polls <code>GET /state</code>{" "}
-            and <code>GET /logs</code> every 1 second.
+            every 1 second. Click a node to open its logs.
           </p>
         </div>
         <div className="controls">
@@ -97,12 +122,45 @@ export function App() {
       )}
 
       <SummaryStrip state={state} />
-      <EdgeTable
-        state={state}
-        stale={error !== null}
-        selectedEdge={selectedEdge}
-        onSelectEdge={setSelectedEdge}
-      />
+
+      <div className={isExpanded ? "workspace with-logs" : "workspace"}>
+        <div className="workspace-nodes">
+          <EdgeTable
+            state={state}
+            stale={error !== null}
+            promptEdge={promptEdge}
+            openTabs={openTabs}
+            activeTab={activeTab}
+            panelMode={panelMode}
+            onTogglePrompt={setPromptEdge}
+            onOpenLogs={handleOpenLogs}
+            onRowOffsetsChange={setRowOffsets}
+          />
+          {panelMode === "minimized" && (
+            <MinimizedLogChips
+              openTabs={openTabs}
+              rowOffsets={rowOffsets}
+              logs={logs}
+              onMaximize={handleMaximize}
+              onCloseTab={handleCloseTab}
+            />
+          )}
+        </div>
+
+        {isExpanded && activeTab && (
+          <LogsDrawer
+            openTabs={openTabs}
+            activeTab={activeTab}
+            logs={logs}
+            loaded={logsLoaded}
+            error={logsError}
+            onSelectTab={setActiveTab}
+            onCloseTab={handleCloseTab}
+            onMinimize={handleMinimize}
+            onCloseAll={handleCloseAll}
+          />
+        )}
+      </div>
 
       <footer className="legend">
         <div className="legend-items">
@@ -121,20 +179,6 @@ export function App() {
         </div>
         <span>Last poll: {lastSuccessTime || "none"}</span>
       </footer>
-
-      <LogsPanel
-        logs={logs}
-        loaded={logsLoaded}
-        error={logsError}
-        edgeIds={edgeIds}
-        selectedEdge={selectedEdge}
-        selectedLevel={selectedLevel}
-        query={query}
-        onSelectEdge={setSelectedEdge}
-        onSelectLevel={setSelectedLevel}
-        onQueryChange={setQuery}
-        onClearFilters={handleClearFilters}
-      />
     </main>
   );
 }
