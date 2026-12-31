@@ -14,8 +14,7 @@ export function App() {
   const [rowOffsets, setRowOffsets] = useState<Record<string, number>>({});
   const [focusRequestId, setFocusRequestId] = useState(0);
 
-  const { state, error, lastSuccessTime, paused, togglePaused, refresh } =
-    useEdgeState();
+  const { state, error, lastSuccessTime, refresh } = useEdgeState();
   const {
     logs,
     countsByEdge,
@@ -26,7 +25,7 @@ export function App() {
     panelMode,
     activeTab,
     openTabs,
-    paused,
+    paused: false,
   });
 
   const handleOpenLogs = useCallback((edgeId: string) => {
@@ -83,21 +82,6 @@ export function App() {
       ? "shell shell-with-chips"
       : "shell";
 
-  const connClass = error
-    ? "conn-pill error"
-    : paused
-      ? "conn-pill paused"
-      : state
-        ? "conn-pill live"
-        : "conn-pill";
-  const connLabel = error
-    ? "Unreachable"
-    : paused
-      ? "Paused"
-      : state
-        ? "Live"
-        : "Connecting";
-
   return (
     <main className={shellClass}>
       <header className="masthead">
@@ -109,18 +93,6 @@ export function App() {
           </p>
         </div>
         <div className="controls">
-          <div className={connClass} role="status" aria-live="polite">
-            <span className="conn-dot" aria-hidden="true" />
-            <span>{connLabel}</span>
-          </div>
-          <button
-            className="btn"
-            type="button"
-            aria-pressed={paused}
-            onClick={togglePaused}
-          >
-            {paused ? "Resume" : "Pause"}
-          </button>
           <button className="btn" type="button" onClick={handleRefresh}>
             Refresh
           </button>

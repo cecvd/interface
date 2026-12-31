@@ -93,45 +93,6 @@ h1 {
   gap: 0.75rem;
 }
 
-.conn-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.65rem;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.conn-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--off);
-  flex-shrink: 0;
-}
-
-.conn-pill.live .conn-dot {
-  background-color: var(--ok);
-}
-
-.conn-pill.paused .conn-dot {
-  background-color: var(--warn-bar);
-}
-
-.conn-pill.error {
-  border-color: var(--danger-bar);
-  background-color: var(--danger-bg);
-  color: var(--danger);
-}
-
-.conn-pill.error .conn-dot {
-  background-color: var(--danger-bar);
-}
-
 .btn {
   appearance: none;
   border: 1px solid var(--border-strong);
