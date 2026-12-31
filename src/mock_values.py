@@ -70,7 +70,7 @@ def seed_logs():
             ("edge3", "WARN", "queue load above busy threshold", BOOT_TS - 25, {"queue_len": 68, "threshold": 60}),
             ("edge2", "INFO", "edge status updated", BOOT_TS - 95, {"alive": True}),
             ("edge2", "WARN", "queue overloaded", BOOT_TS - 60, {"queue_len": 96, "threshold": 80}),
-            ("edge2", "ERROR", "node crashed after overload", BOOT_TS - 52, {"reason": "oom_kill", "queue_len": 98}),
+            ("edge2", "ERROR", "node crashed after overload", BOOT_TS - 52, {"reason": "oom_kill", "queue_len": 98, "cpu_util": 0.99}),
             ("edge2", "WARN", "node restarting", BOOT_TS - 46, {"attempt": 1}),
             ("edge2", "INFO", "node back online after restart", BOOT_TS - 40, {"restarts": 1}),
             ("edge2", "WARN", "queue overloaded", BOOT_TS - 20, {"queue_len": 84, "threshold": 80}),

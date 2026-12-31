@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
+import { CrashReport } from "./components/CrashReport";
 import { EdgeTable, type LogPanelMode } from "./components/EdgeTable";
 import { LogsDrawer } from "./components/LogsDrawer";
 import { MinimizedLogChips } from "./components/MinimizedLogChips";
 import { SummaryStrip } from "./components/SummaryStrip";
 import { useEdgeLogs } from "./hooks/useEdgeLogs";
 import { useEdgeState } from "./hooks/useEdgeState";
+import { useRecentLogs } from "./hooks/useRecentLogs";
 
 export function App() {
   const [promptEdge, setPromptEdge] = useState<string | null>(null);
@@ -28,6 +30,13 @@ export function App() {
     openTabs,
     paused: false,
   });
+
+  const {
+    logs: recentLogs,
+    loaded: recentLogsLoaded,
+    error: recentLogsError,
+    refreshRecentLogs,
+  } = useRecentLogs();
 
   const handleOpenLogs = useCallback((edgeId: string) => {
     setOpenTabs((prev) => (prev.includes(edgeId) ? prev : [...prev, edgeId]));
@@ -69,6 +78,7 @@ export function App() {
 
   const handleRefresh = () => {
     refresh();
+    refreshRecentLogs();
     if (openTabs.length > 0) {
       refreshLogs();
     }
@@ -176,6 +186,14 @@ export function App() {
         </div>
         <span>Last poll: {lastSuccessTime || "none"}</span>
       </footer>
+
+      <CrashReport
+        logs={recentLogs}
+        state={state}
+        loaded={recentLogsLoaded}
+        error={recentLogsError}
+        onOpenNodeLogs={handleOpenLogs}
+      />
     </main>
   );
 }
