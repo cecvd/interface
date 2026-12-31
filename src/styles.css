@@ -935,17 +935,21 @@ tbody tr.node-toolbar-row td {
 
 @media (min-width: 1320px) {
   .shell.shell-with-chips {
-    max-width: 1360px;
-    padding-right: 300px;
+    max-width: 1328px;
+  }
+
+  .workspace.with-min-chips {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 276px;
+    gap: 12px;
+    align-items: stretch;
   }
 
   .min-chips {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(100% + 12px);
+    position: relative;
     right: auto;
-    width: 276px;
+    bottom: auto;
+    width: 100%;
     max-width: none;
     pointer-events: none;
     display: block;
@@ -955,8 +959,9 @@ tbody tr.node-toolbar-row td {
   .min-chip.aligned {
     position: absolute;
     left: 0;
+    right: 0;
     width: 100%;
-    max-width: 276px;
+    max-width: none;
     transform: translateY(-50%);
     pointer-events: auto;
   }

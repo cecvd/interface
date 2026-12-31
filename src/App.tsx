@@ -109,7 +109,15 @@ export function App() {
 
       <SummaryStrip state={state} />
 
-      <div className={isExpanded ? "workspace with-logs" : "workspace"}>
+      <div
+        className={
+          isExpanded
+            ? "workspace with-logs"
+            : hasMinimized
+              ? "workspace with-min-chips"
+              : "workspace"
+        }
+      >
         <div className="workspace-nodes">
           <EdgeTable
             state={state}
@@ -122,17 +130,18 @@ export function App() {
             onOpenLogs={handleOpenLogs}
             onRowOffsetsChange={setRowOffsets}
           />
-          {hasMinimized && (
-            <MinimizedLogChips
-              openTabs={openTabs}
-              rowOffsets={rowOffsets}
-              countsByEdge={countsByEdge}
-              latestByEdge={latestByEdge}
-              onMaximize={handleMaximize}
-              onCloseTab={handleCloseTab}
-            />
-          )}
         </div>
+
+        {hasMinimized && (
+          <MinimizedLogChips
+            openTabs={openTabs}
+            rowOffsets={rowOffsets}
+            countsByEdge={countsByEdge}
+            latestByEdge={latestByEdge}
+            onMaximize={handleMaximize}
+            onCloseTab={handleCloseTab}
+          />
+        )}
 
         {isExpanded && activeTab && (
           <LogsDrawer
