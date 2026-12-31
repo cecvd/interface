@@ -18,6 +18,7 @@ export function App() {
   const {
     logs,
     countsByEdge,
+    latestByEdge,
     loaded: logsLoaded,
     error: logsError,
     refreshLogs,
@@ -126,6 +127,7 @@ export function App() {
               openTabs={openTabs}
               rowOffsets={rowOffsets}
               countsByEdge={countsByEdge}
+              latestByEdge={latestByEdge}
               onMaximize={handleMaximize}
               onCloseTab={handleCloseTab}
             />

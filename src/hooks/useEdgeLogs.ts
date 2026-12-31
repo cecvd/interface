@@ -6,6 +6,7 @@ export type LogFetchMode = "closed" | "open" | "minimized";
 export interface EdgeLogsResult {
   logs: LogEntry[];
   countsByEdge: Record<string, number>;
+  latestByEdge: Record<string, LogEntry | null>;
   loaded: boolean;
   error: string | null;
   refreshLogs: () => void;
@@ -156,9 +157,16 @@ export function useEdgeLogs({
   const activeLogs = activeTab ? (logsByEdge[activeTab] ?? []) : [];
   const activeLoaded = activeTab ? Boolean(loadedByEdge[activeTab]) : false;
 
+  const latestByEdge: Record<string, LogEntry | null> = {};
+  for (const edgeId of openTabs) {
+    const entries = logsByEdge[edgeId];
+    latestByEdge[edgeId] = entries && entries.length > 0 ? entries[0] : null;
+  }
+
   return {
     logs: activeLogs,
     countsByEdge,
+    latestByEdge,
     loaded: activeLoaded,
     error,
     refreshLogs,
