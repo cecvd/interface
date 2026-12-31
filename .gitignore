@@ -1,0 +1,22 @@
+# Binaries
+/interface
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+
+# Test & coverage artifacts
+*.test
+*.out
+coverage.txt
+
+# Environment files
+.env
+.env.*
+
+# macOS / editor files
+.DS_Store
+.idea/
+.vscode/
